@@ -2406,6 +2406,47 @@ class TestLocalUtils(BaseTestUtils, unittest.TestCase):
                 ],
             )
 
+    def test_auto_install_upgrade_keeps_vpn_domain(self):
+        script = Path(self.root_location) / "tests" / "scripts" / "auto_install.sh"
+        auto_install_script = Path(self.root_location) / "deploy" / "auto-install.sh"
+        cases = (
+            ("VPN_DOMAIN=old.example.com\n", "old.example.com"),
+            ("VPN_DOMAIN=\n", ""),
+            ("OPENVPN_DOMAIN=new.example.com\n", "new.example.com"),
+            (
+                "OPENVPN_DOMAIN=new.example.com\nVPN_DOMAIN=old.example.com\n",
+                "new.example.com",
+            ),
+        )
+        for backup, expected in cases:
+            with self.subTest(backup=backup), tempfile.TemporaryDirectory() as tmpdir:
+                tmpdir = Path(tmpdir)
+                install_path = tmpdir / "install"
+                install_path.mkdir()
+                environment_file = install_path / ".env"
+                environment_file.write_text("OPENVPN_DOMAIN=openvpn.openwisp.org\n")
+                backup_file = tmpdir / "backup.env"
+                backup_file.write_text(backup)
+                result = subprocess.run(
+                    ["bash", str(script)],
+                    cwd=self.root_location,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    env={
+                        **os.environ,
+                        "AUTO_INSTALL_SCRIPT": str(auto_install_script),
+                        "TEST_ENV_BACKUP": str(backup_file),
+                        "TEST_INSTALL_PATH": str(install_path),
+                        "TEST_LOG_FILE": str(tmpdir / "auto-install.log"),
+                    },
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(
+                    f"OPENVPN_DOMAIN={expected}",
+                    environment_file.read_text().splitlines(),
+                )
+
     def test_auto_install_upgrade_ignores_commented_settings(self):
         script = Path(self.root_location) / "tests" / "scripts" / "auto_install.sh"
         auto_install_script = Path(self.root_location) / "deploy" / "auto-install.sh"

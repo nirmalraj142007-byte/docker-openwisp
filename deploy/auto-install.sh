@@ -181,13 +181,13 @@ setup_docker_openwisp() {
 		esac
 		# VPN domain
 		if [[ -z "$vpn_domain" ]]; then
-			set_env "VPN_DOMAIN" "openvpn.${domain}"
+			set_env "OPENVPN_DOMAIN" "openvpn.${domain}"
 			set_env CELERY_SERVICE_NETWORK_MODE "service:openvpn"
 		elif [[ "${vpn_domain,,}" == "n" ]]; then
-			set_env "VPN_DOMAIN" ""
+			set_env "OPENVPN_DOMAIN" ""
 			set_env CELERY_SERVICE_NETWORK_MODE ""
 		else
-			set_env "VPN_DOMAIN" "$vpn_domain"
+			set_env "OPENVPN_DOMAIN" "$vpn_domain"
 		fi
 		# Site manager email
 		set_env "EMAIL_DJANGO_DEFAULT" "$django_default_email"
@@ -248,6 +248,10 @@ upgrade_docker_openwisp() {
 		[[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
 		set_env "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
 	done <"$ENV_BACKUP"
+	# The new .env has a default OPENVPN_DOMAIN: keep the value of the old name.
+	if grep -q "^VPN_DOMAIN=" "$ENV_BACKUP" && ! grep -q "^OPENVPN_DOMAIN=" "$ENV_BACKUP"; then
+		set_env "OPENVPN_DOMAIN" "$(get_env "VPN_DOMAIN" "$ENV_BACKUP")"
+	fi
 	# Apply the selected version last so the backup cannot restore the old image tag.
 	set_env "OPENWISP_VERSION" "$openwisp_version"
 	set_env "DEV_MODE" "False"

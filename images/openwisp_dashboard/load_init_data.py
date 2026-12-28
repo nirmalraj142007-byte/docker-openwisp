@@ -22,6 +22,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "openwisp.settings")
 django.setup()
 from django.conf import settings  # noqa
 
+DEFAULT_OPENVPN_DOMAIN = "openvpn.example.com"
 DEFAULT_VPN_NAME = "default"
 DEFAULT_VPN_CLIENT_NAME = "default-management-vpn"
 DEFAULT_SSH_TEMPLATE_NAME = "SSH Keys"
@@ -32,6 +33,16 @@ DEFAULT_VPN_TEMPLATE_SELECTOR_KEY = "openwisp_default_vpn_template_uuid"
 DEFAULT_SSH_TEMPLATE_SELECTOR_KEY = "openwisp_default_ssh_template_uuid"
 DEFAULT_TOPOLOGY_SELECTOR_KEY = "default_openvpn_topology_uuid"
 logger = logging.getLogger(__name__)
+
+
+def get_openvpn_domain():
+    """Returns the OpenVPN domain. An empty value means OpenVPN is disabled."""
+    if "OPENVPN_DOMAIN" in os.environ:
+        return os.environ["OPENVPN_DOMAIN"]
+    if "VPN_DOMAIN" in os.environ:
+        logger.warning("VPN_DOMAIN is deprecated, use OPENVPN_DOMAIN instead.")
+        return os.environ["VPN_DOMAIN"]
+    return DEFAULT_OPENVPN_DOMAIN
 
 
 def get_initial_name(variable, default):
@@ -144,7 +155,7 @@ def create_default_vpn(ca=None, cert=None):
                 "you may modify these settings and they will soon reflect "
                 "in your OpenVPN Server instance."
             ),
-            host=os.environ["VPN_DOMAIN"],
+            host=get_openvpn_domain(),
             backend=OPENVPN_BACKEND,
         )
         with open("openvpn.json", "r") as json_file:
@@ -329,7 +340,7 @@ if __name__ == "__main__":
     update_default_site()
     # Steps for creating new vpn client template with all the
     # required objects (CA, Certificate, VPN Server).
-    is_vpn_enabled = os.environ.get("VPN_DOMAIN", "") != ""
+    is_vpn_enabled = get_openvpn_domain() != ""
     if is_vpn_enabled:
         default_vpn = create_default_vpn()
 

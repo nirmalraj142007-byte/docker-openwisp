@@ -57,7 +57,26 @@ created_topology = None
 previous_vpn_name_setting = os.environ.get("VPN_NAME")
 previous_vpn_client_name_setting = os.environ.get("VPN_CLIENT_NAME")
 default_vpn_backend = default_vpn.backend
+previous_domains = {
+    name: os.environ.pop(name, None) for name in ("OPENVPN_DOMAIN", "VPN_DOMAIN")
+}
 try:
+    for domains, expected in (
+        ({"OPENVPN_DOMAIN": "new.test"}, "new.test"),
+        ({"VPN_DOMAIN": "old.test"}, "old.test"),
+        ({"OPENVPN_DOMAIN": "new.test", "VPN_DOMAIN": "old.test"}, "new.test"),
+        ({"OPENVPN_DOMAIN": "", "VPN_DOMAIN": "old.test"}, ""),
+        ({"VPN_DOMAIN": ""}, ""),
+        ({}, "openvpn.example.com"),
+    ):
+        os.environ.update(domains)
+        domain = load_init_data.get_openvpn_domain()
+        for name in domains:
+            os.environ.pop(name)
+        assert domain == expected, f"{domains} returned {domain!r}, not {expected!r}"
+    for name, value in previous_domains.items():
+        if value is not None:
+            os.environ[name] = value
     Vpn.objects.filter(name=marker).delete()
     Template.objects.filter(
         name__in=(

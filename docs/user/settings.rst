@@ -25,6 +25,7 @@ Additionally, you can search for the following prefixes:
 - ``DASHBOARD_``: Settings specific to the OpenWISP dashboard.
 - ``API_``: Settings specific to the OpenWISP API.
 - ``X509_``: Configurations related to x509 CA and certificates.
+- ``OPENVPN_``: OpenVPN server settings.
 - ``VPN_``: Default VPN and VPN template configurations.
 - ``FREERADIUS_``: FreeRADIUS server settings.
 - ``CRON_``: Periodic task configurations.
@@ -109,11 +110,17 @@ the networks. This interrupts services but preserves named volumes.
 
 .. _vpn_domain:
 
-``VPN_DOMAIN``
-~~~~~~~~~~~~~~
+``OPENVPN_DOMAIN``
+~~~~~~~~~~~~~~~~~~
+
+.. warning::
+
+    This setting was named ``VPN_DOMAIN``, which is deprecated. The old
+    name is used only when ``OPENVPN_DOMAIN`` is unset.
 
 - **Explanation:** Valid domain / IP address to reach the OpenVPN server.
-- **Valid Values:** Any valid domain or IP address.
+- **Valid Values:** Any valid domain or IP address, or an empty value to
+  disable OpenVPN.
 - **Default:** ``openvpn.example.com``.
 
 ``TZ``
